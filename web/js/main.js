@@ -796,17 +796,17 @@ function updateLiveRelativeTimes() {
     
     if (diffSec < 60) {
       text = "刚刚";
-      statusClass = "fresh";
+      statusClass = "is-fresh";
     } else if (diffSec < 3600) {
       const min = Math.floor(diffSec / 60);
-      text = `${min}分钟前`;
-      statusClass = min < 5 ? "fresh" : (min < 15 ? "warm" : "stale");
+      text = `${min}m`;
+      statusClass = min < 5 ? "is-fresh" : (min < 15 ? "is-warm" : "is-stale");
     } else if (diffSec < 86400) {
-      text = `${Math.floor(diffSec / 3600)}小时前`;
-      statusClass = "stale";
+      text = `${Math.floor(diffSec / 3600)}h`;
+      statusClass = "is-stale";
     } else {
-      text = `${Math.floor(diffSec / 86400)}天前`;
-      statusClass = "stale";
+      text = `${Math.floor(diffSec / 86400)}d`;
+      statusClass = "is-stale";
     }
     
     // Update text
@@ -814,12 +814,10 @@ function updateLiveRelativeTimes() {
     if (textNode) textNode.textContent = text;
     else el.textContent = text; // Fallback
     
-    // Update status dot
-    const dot = el.querySelector(".status-dot");
-    if (dot) {
-      dot.classList.remove("fresh", "warm", "stale");
-      dot.classList.add(statusClass);
-    }
+    // Update wrapper status class instead of just dot
+    const wrapper = el.closest(".price-time-wrapper") || el;
+    wrapper.classList.remove("is-fresh", "is-warm", "is-stale");
+    wrapper.classList.add(statusClass);
   });
 }
 

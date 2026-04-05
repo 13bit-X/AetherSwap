@@ -50,9 +50,8 @@ function renderTxTable(tbody, list, isPurchase = false, resellRatio = 0.85, mult
         cmpCell = `
           <td class="mono">
             <div class="price-time-wrapper">
-              <span>${escapeHtml(cmp)}</span>
+              <span class="price-val">${escapeHtml(cmp)}</span>
               <div class="price-time live-time-ago" data-timestamp="${lastEnrichTime}" title="最后获取时间: ${new Date(lastEnrichTime).toLocaleString()}">
-                <span class="status-dot"></span>
                 <span class="time-text">...</span>
               </div>
             </div>
