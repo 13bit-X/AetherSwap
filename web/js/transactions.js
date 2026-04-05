@@ -45,13 +45,29 @@ function renderTxTable(tbody, list, isPurchase = false, resellRatio = 0.85, mult
       const profitCell = cashProfit ? `<td class="mono ${profitClass}">${escapeHtml(parseFloat(cashProfit) >= 0 ? "+" + cashProfit : cashProfit)}</td>` : "<td></td>";
       const selfUseCell = selfUseProfit ? `<td class="mono ${selfUseClass}">${escapeHtml(parseFloat(selfUseProfit) >= 0 ? "+" + selfUseProfit : selfUseProfit)}</td>` : "<td></td>";
       const assetidCell = `<td class="mono">${escapeHtml(t.assetid ?? "—")}</td>`;
-      rowHtmls.push(`<tr>${checkCell}<td class="mono">${escapeHtml(timeStr)}</td><td>${escapeHtml(nameText)}</td>${assetidCell}${priceCell}<td class="mono">${escapeHtml(mp)}</td><td class="mono">${escapeHtml(cmp)}</td>${afterTaxCell}${discountRatioCell}${profitCell}${selfUseCell}${plCell}<td class="tx-actions">${actHtml}</td></tr>`);
+      let cmpCell = `<td class="mono">${escapeHtml(cmp)}</td>`;
+      if (cur != null && lastEnrichTime > 0) {
+        cmpCell = `
+          <td class="mono">
+            <div class="price-time-wrapper">
+              <span>${escapeHtml(cmp)}</span>
+              <div class="price-time live-time-ago" data-timestamp="${lastEnrichTime}" title="最后获取时间: ${new Date(lastEnrichTime).toLocaleString()}">
+                <span class="status-dot"></span>
+                <span class="time-text">...</span>
+              </div>
+            </div>
+          </td>
+        `;
+      }
+
+      rowHtmls.push(`<tr>${checkCell}<td class="mono">${escapeHtml(timeStr)}</td><td>${escapeHtml(nameText)}</td>${assetidCell}${priceCell}<td class="mono">${escapeHtml(mp)}</td>${cmpCell}${afterTaxCell}${discountRatioCell}${profitCell}${selfUseCell}${plCell}<td class="tx-actions">${actHtml}</td></tr>`);
     } else {
       const assetidCell = `<td class="mono">${escapeHtml(t.assetid ?? "—")}</td>`;
       rowHtmls.push(`<tr>${checkCell}<td class="mono">${escapeHtml(timeStr)}</td><td>${escapeHtml(nameText)}</td>${assetidCell}${priceCell}<td class="tx-actions">${actHtml}</td></tr>`);
     }
   }
   tbody.innerHTML = rowHtmls.join("");
+  if (typeof updateLiveRelativeTimes === "function") updateLiveRelativeTimes();
   tbody.querySelectorAll(".tx-btn-del").forEach(btn => {
     btn.addEventListener("click", async () => {
       if (!confirm("确定删除这条记录？")) return;

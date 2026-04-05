@@ -280,6 +280,7 @@ async function refreshMarketPrices() {
   try {
     const d = await fetchJson(API + "/market-prices");
     const prices = d.prices || {};
+    const fetchedAt = d.fetched_at; // Seconds from backend
     if (Object.keys(prices).length === 0) return;
     const invItems = getInventoryCache();
     if (invItems && invItems.length > 0) {
@@ -317,7 +318,7 @@ async function refreshMarketPrices() {
         const p = prices[t.name];
         if (p != null) t.current_market_price = p;
       }
-      lastEnrichTime = Date.now();
+      lastEnrichTime = fetchedAt ? fetchedAt * 1000 : Date.now();
       refreshTransactions();
     }
   } catch (e) {
@@ -781,6 +782,53 @@ function bindEvents() {
   el("btn-theme")?.addEventListener("click", () => Theme.cycle());
   el("steam-token-circle")?.addEventListener("click", handleSteamGuardClick);
 }
+
+// Market Price Freshness Helper
+function updateLiveRelativeTimes() {
+  const now = Date.now();
+  document.querySelectorAll(".live-time-ago").forEach(el => {
+    const ts = parseInt(el.dataset.timestamp, 10);
+    if (!ts || isNaN(ts)) return;
+    
+    const diffSec = Math.floor((now - ts) / 1000);
+    let text = "";
+    let statusClass = "stale";
+    
+    if (diffSec < 60) {
+      text = "刚刚";
+      statusClass = "fresh";
+    } else if (diffSec < 3600) {
+      const min = Math.floor(diffSec / 60);
+      text = `${min}分钟前`;
+      statusClass = min < 5 ? "fresh" : (min < 15 ? "warm" : "stale");
+    } else if (diffSec < 86400) {
+      text = `${Math.floor(diffSec / 3600)}小时前`;
+      statusClass = "stale";
+    } else {
+      text = `${Math.floor(diffSec / 86400)}天前`;
+      statusClass = "stale";
+    }
+    
+    // Update text
+    const textNode = el.querySelector(".time-text");
+    if (textNode) textNode.textContent = text;
+    else el.textContent = text; // Fallback
+    
+    // Update status dot
+    const dot = el.querySelector(".status-dot");
+    if (dot) {
+      dot.classList.remove("fresh", "warm", "stale");
+      dot.classList.add(statusClass);
+    }
+  });
+}
+
+// Start live update timer
+setInterval(updateLiveRelativeTimes, 30000); // 30s update
+
+window.addEventListener("DOMContentLoaded", () => {
+    // ... Any additional init
+});
 function setupScrollToTop() {
   const btn = el("scroll-top-btn");
   if (!btn) return;

@@ -2,10 +2,17 @@
 统一的批量价格查询逻辑，供库存管理和持有饥品两个模块共用，
 避免同一物品被重复查询两次。
 """
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, Optional, Set
 from app.config_loader import get_steam_credentials, load_app_config_validated
 _BATCH_MAX_WORKERS = 4
+_last_fetch_time = 0.0
+
+
+def get_last_fetch_time() -> float:
+    """获取最近一次批量抓取 Steam 价格的时间戳。"""
+    return _last_fetch_time
 def get_steam_smart_price_cny(session, market_hash_name: str, app_id: int = 730) -> Optional[float]:
     """获取单个物品的 Steam 市场智能报价（CNY）.
     同时被 inventory.py 和 transactions.py 使用的核心函数。
@@ -34,6 +41,8 @@ def batch_fetch_prices(names: Set[str], app_id: int = 730) -> Dict[str, float]:
     from steam.session import create_market_session
     if not names:
         return {}
+    global _last_fetch_time
+    _last_fetch_time = time.time()
     cred = get_steam_credentials()
     cookies = cred.get("cookies", "")
     steam_id = cred.get("steam_id", "")
