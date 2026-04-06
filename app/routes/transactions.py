@@ -49,13 +49,14 @@ def _name_from_steam_link(steam_link: str) -> Optional[str]:
         return None
     return market_hash_name_from_listing_url(url)
 def _get_steam_smart_price_cny(session, market_hash_name: str, app_id: int = 730) -> Optional[float]:
-    return get_steam_smart_price_cny(session, market_hash_name, app_id=app_id)
+    price, _ = get_steam_smart_price_cny(session, market_hash_name, app_id=app_id)
+    return price
 def _fetch_steam_lowest_cny(market_hash_name: str, app_id: int = 730) -> Optional[float]:
     name = (market_hash_name or "").strip()
     if not name:
         return None
     prices = batch_fetch_prices({name}, app_id=app_id)
-    return prices.get(name)
+    return prices.get(name, {}).get("price")
 def _enrich_purchases_with_current_prices(transactions: list) -> None:
     """Fill current_market_price on unsold purchase records using shared batch_fetch_prices."""
     purchases = [t for t in transactions if t.get("type") == "purchase"]
@@ -74,7 +75,10 @@ def _enrich_purchases_with_current_prices(transactions: list) -> None:
     for t in purchases:
         name = (t.get("name") or "").strip()
         if name in prices and t.get("sale_price") is None:
-            t["current_market_price"] = prices[name]
+            t["current_market_price"] = prices[name]["price"]
+            # 我们还可以顺便加上这个字段以便前端使用，尽管前端主要是从 /api/market-prices 获取
+            if "fetched_at" in prices[name]:
+                t["current_market_price_at"] = prices[name]["fetched_at"]
 @router.get("/api/purchases")
 def api_purchases():
     return {"purchases": get_purchases()}

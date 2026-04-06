@@ -293,9 +293,9 @@ async function refreshMarketPrices() {
           const priceTd = row.querySelectorAll("td")[5];
           if (!nameTd || !priceTd) return;
           const name = nameTd.textContent.trim();
-          const price = prices[name];
-          if (price != null) {
-            priceTd.textContent = price.toFixed(2);
+          const info = prices[name];
+          if (info && info.price != null) {
+            priceTd.textContent = info.price.toFixed(2);
           }
         });
         rows.forEach((row) => {
@@ -315,10 +315,14 @@ async function refreshMarketPrices() {
     if (lastEnrichData && lastEnrichData.length > 0) {
       for (const t of lastEnrichData) {
         if (t.type !== "purchase" || t.sale_price != null) continue;
-        const p = prices[t.name];
-        if (p != null) t.current_market_price = p;
+        const info = prices[t.name];
+        if (info && info.price != null) {
+          t.current_market_price = info.price;
+          if (info.fetched_at) {
+            t.current_market_price_at = info.fetched_at * 1000; // 后端返回的是秒，转为毫秒
+          }
+        }
       }
-      lastEnrichTime = fetchedAt ? fetchedAt * 1000 : Date.now();
       refreshTransactions();
     }
   } catch (e) {

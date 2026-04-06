@@ -46,12 +46,13 @@ function renderTxTable(tbody, list, isPurchase = false, resellRatio = 0.85, mult
       const selfUseCell = selfUseProfit ? `<td class="mono ${selfUseClass}">${escapeHtml(parseFloat(selfUseProfit) >= 0 ? "+" + selfUseProfit : selfUseProfit)}</td>` : "<td></td>";
       const assetidCell = `<td class="mono">${escapeHtml(t.assetid ?? "—")}</td>`;
       let cmpCell = `<td class="mono">${escapeHtml(cmp)}</td>`;
-      if (cur != null && lastEnrichTime > 0) {
+      if (cur != null && t.current_market_price_at) {
+        const itemTs = t.current_market_price_at;
         cmpCell = `
           <td class="mono">
             <div class="price-time-wrapper">
               <span class="price-val">${escapeHtml(cmp)}</span>
-              <div class="price-time live-time-ago" data-timestamp="${lastEnrichTime}" title="最后获取时间: ${new Date(lastEnrichTime).toLocaleString()}">
+              <div class="price-time live-time-ago" data-timestamp="${itemTs}" title="最后获取时间: ${new Date(itemTs).toLocaleString()}">
                 <span class="time-text">...</span>
               </div>
             </div>
@@ -370,7 +371,10 @@ async function refreshTransactions() {
     const enrichedMap = new Map((lastEnrichData || []).map((t) => [byKey(t), t]));
     for (const t of all) {
       const e = enrichedMap.get(byKey(t));
-      if (e && e.current_market_price != null) t.current_market_price = e.current_market_price;
+      if (e && e.current_market_price != null) {
+        t.current_market_price = e.current_market_price;
+        if (e.current_market_price_at) t.current_market_price_at = e.current_market_price_at;
+      }
     }
     lastEnrichData = all;
     applyTransactionsToUI(all, summaryEl, tbodyP, tbodyS, tbodyHistory, d.resell_ratio);

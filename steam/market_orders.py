@@ -179,17 +179,19 @@ def get_sell_orders_cny(
     request_delay: float = 1.0,
     use_cache: bool = True,
 ) -> Optional[dict]:
+    if request_delay > 0:
+        jittered_sleep(request_delay)
+
     key = (market_hash_name.strip(), app_id)
     if use_cache:
         with _sell_orders_cache_lock:
             entry = _sell_orders_cache.get(key)
         if entry and time.time() < entry[1]:
             return entry[0]
+
     item_nameid = get_item_nameid(session, market_hash_name, app_id)
     if not item_nameid:
         return None
-    if request_delay > 0:
-        jittered_sleep(request_delay)
     data = fetch_item_orders_histogram(
         session,
         item_nameid,
@@ -207,7 +209,11 @@ def get_sell_orders_cny(
         except (ValueError, TypeError):
             pass
     sell_orders = _parse_sell_order_graph(data.get("sell_order_graph", []))
-    result = {"lowest_price": lowest_price, "sell_orders": sell_orders}
+    result = {
+        "lowest_price": lowest_price,
+        "sell_orders": sell_orders,
+        "fetched_at": time.time()
+    }
     if use_cache:
         with _sell_orders_cache_lock:
             _sell_orders_cache[key] = (result, time.time() + _SELL_ORDERS_TTL)
