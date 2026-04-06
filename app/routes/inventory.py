@@ -4,10 +4,11 @@ from app.state import get_inventory, is_steam_background_allowed, log, set_inven
 from app.inventory_cs2 import scan_cs2_inventory
 from app.pipeline import run_sell_phase_on_inventory_update
 from app.config_loader import get_steam_credentials, load_app_config_validated
-from app.shared_market import get_steam_smart_price_cny, batch_fetch_prices, get_last_fetch_time
+from app.shared_market import get_steam_smart_price_cny, batch_fetch_prices
 router = APIRouter()
 def _get_steam_smart_price_cny(session, market_hash_name: str, app_id: int = 730):
-    return get_steam_smart_price_cny(session, market_hash_name, app_id=app_id)
+    price, _ = get_steam_smart_price_cny(session, market_hash_name, app_id=app_id)
+    return price
 def _enrich_inventory_with_steam_prices(items: list, old_items: list) -> None:
     """Fill lowest_price on inventory items using shared batch_fetch_prices."""
     old_price_by_name: dict = {}
@@ -31,7 +32,7 @@ def _enrich_inventory_with_steam_prices(items: list, old_items: list) -> None:
     for it in items:
         name = (it.get("market_hash_name") or it.get("name") or "").strip()
         if name in prices:
-            it["lowest_price"] = prices[name]
+            it["lowest_price"] = prices[name]["price"]
 def _try_steam_auto_relogin():
     from app.services.steam_auth import try_steam_auto_relogin
     return try_steam_auto_relogin()
@@ -124,4 +125,4 @@ def api_market_prices():
     if not all_names:
         return {"prices": {}}
     prices = batch_fetch_prices(all_names)
-    return {"prices": prices, "fetched_at": get_last_fetch_time()}
+    return {"prices": prices}

@@ -4,26 +4,20 @@
 """
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Dict, Optional, Set
+from typing import Dict, Optional, Set, Tuple
 from app.config_loader import get_steam_credentials, load_app_config_validated
 _BATCH_MAX_WORKERS = 4
-_last_fetch_time = 0.0
 
 
-def get_last_fetch_time() -> float:
-    """获取最近一次批量抓取 Steam 价格的时间戳。"""
-    return _last_fetch_time
-def get_steam_smart_price_cny(session, market_hash_name: str, app_id: int = 730) -> Optional[float]:
-    """获取单个物品的 Steam 市场智能报价（CNY）.
-    同时被 inventory.py 和 transactions.py 使用的核心函数。
-    """
+def get_steam_smart_price_cny(session, market_hash_name: str, app_id: int = 730) -> Tuple[Optional[float], Optional[float]]:
+    """获取单个物品的 Steam 市场智能报价（CNY）及抓取时间。"""
     from steam.market_orders import get_sell_orders_cny, compute_smart_list_price
     cfg = load_app_config_validated().get("pipeline", {})
     wall_volume = int(cfg.get("sell_price_wall_volume", 20))
     max_ignore = int(cfg.get("sell_price_max_ignore_volume", 4))
     result = get_sell_orders_cny(session, market_hash_name, app_id=app_id, request_delay=1.0)
     if not result or not result.get("sell_orders"):
-        return None
+        return None, None
     price, _ = compute_smart_list_price(
         result["sell_orders"],
         wall_volume_threshold=wall_volume,
@@ -31,9 +25,9 @@ def get_steam_smart_price_cny(session, market_hash_name: str, app_id: int = 730)
         min_step=0,
         offset=0,
     )
-    return price
-def batch_fetch_prices(names: Set[str], app_id: int = 730) -> Dict[str, float]:
-    """批量查询一组物品名称的市场价，返回 {name: price_cny}.
+    return price, result.get("fetched_at")
+def batch_fetch_prices(names: Set[str], app_id: int = 730) -> Dict[str, dict]:
+    """批量查询一组物品名称的市场价，返回 {name: {price, fetched_at}}.
     - PERF-01: 使用 ThreadPoolExecutor 并发查询（最多 4 线程），速度远快于串行
     - 每个线程使用独立的 session，避免 requests.Session 线程安全问题
     - 返回字典中只包含成功取到价格的条目
@@ -41,8 +35,6 @@ def batch_fetch_prices(names: Set[str], app_id: int = 730) -> Dict[str, float]:
     from steam.session import create_market_session
     if not names:
         return {}
-    global _last_fetch_time
-    _last_fetch_time = time.time()
     cred = get_steam_credentials()
     cookies = cred.get("cookies", "")
     steam_id = cred.get("steam_id", "")
@@ -52,19 +44,22 @@ def batch_fetch_prices(names: Set[str], app_id: int = 730) -> Dict[str, float]:
         """Each thread creates its own session to ensure thread safety."""
         try:
             session = create_market_session(cookies, steam_id)
-            price = get_steam_smart_price_cny(session, name, app_id=app_id)
-            return name, price
+            price, ts = get_steam_smart_price_cny(session, name, app_id=app_id)
+            return name, price, ts
         except Exception:
-            return name, None
-    prices: Dict[str, float] = {}
+            return name, None, None
+    prices: Dict[str, dict] = {}
     valid_names = [n for n in names if n]
     with ThreadPoolExecutor(max_workers=_BATCH_MAX_WORKERS) as executor:
         futures = {executor.submit(_fetch_one, name): name for name in valid_names}
         for future in as_completed(futures):
             try:
-                name, price = future.result()
+                name, price, ts = future.result()
                 if price is not None and price > 0:
-                    prices[name] = round(float(price), 2)
+                    prices[name] = {
+                        "price": round(float(price), 2),
+                        "fetched_at": round(ts, 2) if ts else None
+                    }
             except Exception:
                 pass
     return prices
