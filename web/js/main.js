@@ -803,13 +803,13 @@ function updateLiveRelativeTimes() {
       statusClass = "is-fresh";
     } else if (diffSec < 3600) {
       const min = Math.floor(diffSec / 60);
-      text = `${min}m`;
+      text = `${min}分钟前`;
       statusClass = min < 5 ? "is-fresh" : (min < 15 ? "is-warm" : "is-stale");
     } else if (diffSec < 86400) {
-      text = `${Math.floor(diffSec / 3600)}h`;
+      text = `${Math.floor(diffSec / 3600)}小时前`;
       statusClass = "is-stale";
     } else {
-      text = `${Math.floor(diffSec / 86400)}d`;
+      text = `${Math.floor(diffSec / 86400)}天前`;
       statusClass = "is-stale";
     }
     
