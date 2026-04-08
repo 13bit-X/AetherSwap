@@ -3970,19 +3970,18 @@ tr:hover td:first-child {
   justify-content: center;
   gap: 6px;
 }
-/* Market Price Freshness Styles */
-/* Market Price Freshness Styles (Final Polish: Minimalist Slash + Subtle Glow) */
+/* 市场价新鲜度显示样式 (精致化：极简分隔斜杠 + 动态呼吸光晕) */
 .price-time-wrapper {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0; /* Let margins handle it for better control */
+  gap: 0;
   background: transparent;
   border: none;
   cursor: default;
   transition: transform 0.2s;
   color: var(--text-main);
-  line-height: 1.2; /* Slightly increased for wrapped lines */
+  line-height: 1.2; /* 稍微增加行高以适应可能的折行 */
 }
 
 .price-time-wrapper:hover {
@@ -4000,8 +3999,8 @@ tr:hover td:first-child {
 .price-time {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-sans); /* Match page-wide text style */
-  font-size: 10px;
+  font-family: var(--font-sans); /* 匹配全局字体样式 */
+  font-size: 13px;
   color: var(--text-muted);
   font-weight: 500;
   opacity: 0.75;
@@ -4010,12 +4009,12 @@ tr:hover td:first-child {
 
 .price-time::before {
   content: "/";
-  margin: 0 5.5px;
-  font-weight: 300;
-  opacity: 0.45;
+  margin: 0 5px; /* 在价格和时间之间精确居中 */
+  font-weight: 400;
+  opacity: 0.55;
   transition: all 0.3s;
   display: inline-block;
-  transform: translateY(-0.5px); /* Precise vertical alignment for sans-serif slash */
+  transform: translateY(-1px); /* 维持视觉中心高度 */
 }
 
 /* Status-based colors applied to the slash only, with subtle glow */
