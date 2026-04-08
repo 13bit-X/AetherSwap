@@ -787,7 +787,7 @@ function bindEvents() {
   el("steam-token-circle")?.addEventListener("click", handleSteamGuardClick);
 }
 
-// Market Price Freshness Helper
+// 市场价实时新鲜度（相对时间）更新助手
 function updateLiveRelativeTimes() {
   const now = Date.now();
   document.querySelectorAll(".live-time-ago").forEach(el => {
